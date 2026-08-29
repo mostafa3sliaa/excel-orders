@@ -35,6 +35,21 @@ fileInput.addEventListener('change', (event) => {
       const card = document.createElement('div');
       card.className = 'order-card';
 
+      // عمل كود مميز للطلب بناءً على النص الخاص به لحفظ حالته
+      let hash = 0;
+      for (let i = 0; i < order.text.length; i++) {
+        hash = Math.imul(31, hash) + order.text.charCodeAt(i) | 0;
+      }
+      const orderId = 'sent_order_' + hash;
+      const isSent = localStorage.getItem(orderId) === 'true';
+
+      // إذا كان الطلب منسوخاً/مرسلاً من قبل، نعطيه شكلاً باهتاً أو مميزاً
+      if (isSent) {
+        card.style.opacity = '0.6';
+        card.style.borderColor = '#4caf50';
+        card.style.backgroundColor = '#f1fdf1'; // لون أخضر فاتح جداً
+      }
+
       const header = document.createElement('div');
       header.className = 'order-header';
       header.innerText = order.title;
@@ -46,28 +61,30 @@ fileInput.addEventListener('change', (event) => {
       const actions = document.createElement('div');
       actions.className = 'order-actions';
 
-      const waBtn = document.createElement('button');
-      waBtn.className = 'btn-whatsapp';
-      waBtn.innerHTML = 'إرسال واتساب';
-      waBtn.onclick = () => {
-        let phone = order.phone;
-        if (phone.startsWith('01')) phone = '2' + phone; // التنسيق الدولي لمصر كمثال
-        const url = `https://wa.me/${phone}?text=${encodeURIComponent(order.text)}`;
-        window.open(url, '_blank');
-      };
-
       const copyBtn = document.createElement('button');
       copyBtn.className = 'btn-copy';
-      copyBtn.innerHTML = 'نسخ الرسالة';
+      
+      if (isSent) {
+        copyBtn.innerHTML = '✅ تم النسخ مسبقاً';
+        copyBtn.style.backgroundColor = '#4caf50';
+      } else {
+        copyBtn.innerHTML = '📋 نسخ الرسالة';
+      }
+
       copyBtn.onclick = () => {
         navigator.clipboard.writeText(order.text).then(() => {
-          const original = copyBtn.innerHTML;
-          copyBtn.innerHTML = 'تم النسخ!';
-          setTimeout(() => copyBtn.innerHTML = original, 2000);
+          // حفظ الحالة في المتصفح حتى لو قفل وفتح تاني
+          localStorage.setItem(orderId, 'true');
+          
+          // تحديث شكل الكارت والزر
+          copyBtn.innerHTML = '✅ تم النسخ!';
+          copyBtn.style.backgroundColor = '#4caf50';
+          card.style.opacity = '0.6';
+          card.style.borderColor = '#4caf50';
+          card.style.backgroundColor = '#f1fdf1';
         });
       };
 
-      actions.appendChild(waBtn);
       actions.appendChild(copyBtn);
 
       card.appendChild(header);

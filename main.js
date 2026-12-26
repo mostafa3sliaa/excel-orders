@@ -3,27 +3,54 @@ import { processExcelFile } from './src/excelProcessor.js';
 const fileInput = document.getElementById('fileInput');
 const ordersContainer = document.getElementById('ordersContainer');
 const statsBox = document.getElementById('statsBox');
+const filterNotice = document.getElementById('filterNotice');
 const loading = document.getElementById('loading');
+const themeToggle = document.getElementById('themeToggle');
+
+// إعداد زر الوضع الليلي وحفظ اختيار المستخدم
+function updateThemeButton() {
+  const isDark = document.body.classList.contains('dark-mode');
+  themeToggle.textContent = isDark ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
+}
+
+updateThemeButton();
+
+themeToggle.addEventListener('click', () => {
+  document.body.classList.toggle('dark-mode');
+  const isDark = document.body.classList.contains('dark-mode');
+  localStorage.setItem('excel_orders_theme', isDark ? 'dark' : 'light');
+  updateThemeButton();
+});
 
 fileInput.addEventListener('change', (event) => {
   const file = event.target.files[0];
   if (!file) return;
 
+  // السماح بإعادة رفع نفس الملف بعد تعديل الفلتر في الإكسيل
+  fileInput.value = '';
+
   loading.style.display = 'block';
   ordersContainer.innerHTML = '';
   statsBox.style.display = 'none';
+  filterNotice.style.display = 'none';
 
   processExcelFile(file, (error, data) => {
     loading.style.display = 'none';
-    
+
     if (error) {
-      alert("حدث خطأ: " + error);
+      alert('حدث خطأ: ' + error);
       return;
     }
 
     if (!data || !data.orders || data.orders.length === 0) {
-      alert("لم يتم العثور على بيانات صالحة.");
+      alert('لم يتم العثور على بيانات صالحة.');
       return;
+    }
+
+    // إظهار تنبيه إذا كان هناك فلتر نشط في شيت الإكسيل
+    if (data.hiddenRowsCount > 0) {
+      filterNotice.style.display = 'block';
+      filterNotice.innerText = `🔎 فلتر الشيت مفعل: تم عرض الطلبات الظاهرة فقط (وتم تجاهل ${data.hiddenRowsCount} صف مخفي)`;
     }
 
     // عرض الإحصائيات (الإجمالي وعدد الطلبات)
@@ -46,10 +73,10 @@ fileInput.addEventListener('change', (event) => {
 
       const header = document.createElement('div');
       header.className = 'order-header';
-      
+
       const statusBadge = document.createElement('span');
       statusBadge.className = 'status-badge';
-      
+
       const titleText = document.createElement('span');
       titleText.innerText = order.title;
 
@@ -70,10 +97,7 @@ fileInput.addEventListener('change', (event) => {
       // وظيفة النسخ عند الضغط على الكارت بالكامل
       card.onclick = () => {
         navigator.clipboard.writeText(order.text).then(() => {
-          // حفظ الحالة
           localStorage.setItem(orderId, 'true');
-          
-          // تحديث شكل الكارت
           card.classList.add('sent');
           statusBadge.innerText = '✅ تم النسخ!';
         });
